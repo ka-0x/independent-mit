@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Independent MIT — backup local data (SQLite database + uploaded media).
-# For PostgreSQL use pg_dump with your DATABASE_URL instead.
+# Independent MIT — consistent SQLite database + uploaded media backup.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -11,16 +10,22 @@ mkdir -p "$BACKUP_DIR"
 
 DB="$ROOT/backend/db.sqlite3"
 MEDIA="$ROOT/backend/media"
+PYTHON="$ROOT/backend/.venv/bin/python"
 
 if [ ! -f "$DB" ]; then
   echo "ERROR: $DB not found. Nothing to back up." >&2
   exit 1
 fi
 
-# Warn if DATABASE_URL points somewhere else (PostgreSQL etc.)
-if [ -f .env ] && grep -Eq '^DATABASE_URL=(postgres|postgresql|mysql)' .env; then
-  echo "WARNING: .env uses a non-SQLite DATABASE_URL. This script backs up SQLite only."
-  echo "Use pg_dump for PostgreSQL."
+if [ ! -x "$PYTHON" ]; then
+  echo "ERROR: Backend Python environment not found. Run setup.sh first." >&2
+  exit 1
+fi
+
+if [ -f .env ] && grep -Eq '^[[:space:]]*DATABASE_URL=(postgres|postgresql|mysql)' .env; then
+  echo "ERROR: This installation is configured for a non-SQLite database." >&2
+  echo "Use infrastructure/scripts/backup_production.sh for the production PostgreSQL stack." >&2
+  exit 1
 fi
 
 STAMP="$(date -u +%Y%m%d-%H%M%S)"
@@ -28,15 +33,28 @@ NAME="imit-backup-${STAMP}.tar.gz"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-# Safe copy of SQLite (use the sqlite3 .backup command when available to handle a live database)
 mkdir -p "$TMP/payload"
-if command -v sqlite3 >/dev/null 2>&1; then
-  sqlite3 "$DB" ".backup '$TMP/payload/db.sqlite3'"
+
+echo "Creating a consistent SQLite database backup..."
+"$PYTHON" - "$DB" "$TMP/payload/db.sqlite3" <<'PY'
+import sqlite3
+import sys
+
+source_path, destination_path = sys.argv[1:3]
+
+with sqlite3.connect(source_path) as source:
+    with sqlite3.connect(destination_path) as destination:
+        source.backup(destination)
+        result = destination.execute("PRAGMA integrity_check").fetchone()[0]
+        if result != "ok":
+            raise SystemExit(f"SQLite integrity check failed: {result}")
+PY
+
+if [ -d "$MEDIA" ]; then
+  cp -a "$MEDIA" "$TMP/payload/media"
 else
-  cp "$DB" "$TMP/payload/db.sqlite3"
-  for ext in -wal -shm -journal; do [ -f "${DB}${ext}" ] && cp "${DB}${ext}" "$TMP/payload/" || true; done
+  mkdir -p "$TMP/payload/media"
 fi
-[ -d "$MEDIA" ] && cp -a "$MEDIA" "$TMP/payload/media" || mkdir -p "$TMP/payload/media"
 
 {
   echo "independent-mit backup"
