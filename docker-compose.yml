@@ -1,0 +1,89 @@
+# Independent MIT — Docker Compose stack (PostgreSQL + Django API + React/nginx).
+#
+# First use:
+#   cp .env.example .env
+#   edit .env: DJANGO_SECRET_KEY, DJANGO_DEBUG=false, DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
+#              POSTGRES_PASSWORD, DATABASE_URL=postgres://imit:<password>@db:5432/independent_mit
+#   docker compose up -d --build
+#   docker compose exec backend python manage.py seed_academic
+#
+# Then open http://localhost:8080  (API direct: http://127.0.0.1:8001)
+#
+# Note: the compose stack always uses PostgreSQL, even if the local .env sets
+# DATABASE_URL=sqlite:///db.sqlite3. The container environment block below
+# overrides the values used by the local development path.
+#
+# The Docker code sandbox is not enabled inside the backend container.
+# LAB_USE_DOCKER is fixed to false here. To test the Docker sandbox, run the
+# backend on the host with LAB_USE_DOCKER=true.
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: independent_mit
+      POSTGRES_USER: imit
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-postgres-password}
+    volumes:
+      - imit_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U imit -d independent_mit"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - imit
+
+  backend:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/backend.Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DJANGO_DEBUG: "false"
+      DJANGO_ALLOWED_HOSTS: ${IMIT_DOCKER_ALLOWED_HOSTS:-localhost,127.0.0.1,backend}
+      CORS_ALLOWED_ORIGINS: ${IMIT_DOCKER_CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+      # Always PostgreSQL in this stack; the local .env uses SQLite.
+      DATABASE_URL: postgres://imit:${POSTGRES_PASSWORD:-change-me-postgres-password}@db:5432/independent_mit
+      # The backend container has no Docker socket or CLI. Use the host backend
+      # with LAB_USE_DOCKER=true to run the Docker code sandbox.
+      LAB_USE_DOCKER: "false"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      # Bound to loopback only; the frontend container publishes the user-facing port.
+      - "127.0.0.1:8001:8001"
+    volumes:
+      - imit_media:/app/backend/media
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8001/api/health/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - imit
+
+  frontend:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/frontend.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:80"
+    networks:
+      - imit
+
+volumes:
+  imit_pgdata:
+  imit_media:
+
+networks:
+  imit:
+    driver: bridge

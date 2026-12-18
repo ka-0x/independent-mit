@@ -1,0 +1,66 @@
+{
+  "_notice": "DRAFT SAMPLE CURRICULUM STRUCTURE — UNVERIFIED. Every group and requirement is a structural placeholder that REQUIRES ACADEMIC REVIEW against official MIT Course 6-3 curriculum documentation for the applicable year. Do not treat this file as an official statement of MIT degree requirements. The rules engine reads this file; change it to match the verified curriculum version you are following.",
+  "programme": {
+    "code": "6-3",
+    "name": "Course 6-3: Computer Science and Engineering (Independent Programme)",
+    "degree_type": "Independent Programme — not an accredited MIT degree",
+    "description": "An independent self-study programme modelled on the MIT Course 6-3 Computer Science and Engineering curriculum. Independent MIT is not an official MIT product and does not award MIT degrees.",
+    "source_reference": "UNVERIFIED — REQUIRES ACADEMIC REVIEW"
+  },
+  "version": {
+    "version_code": "draft-2026",
+    "effective_year": "2026",
+    "notes": "Draft structure for local use. Replace course lists and units with values taken from official MIT curriculum documentation, then create a new version. Historical records keep their original version.",
+    "verification_status": "UNVERIFIED — REQUIRES ACADEMIC REVIEW",
+    "is_active": true
+  },
+  "groups": [
+    {
+      "code": "CORE", "name": "Major Core Subjects (Course 6-3)", "category": "mandatory", "min_units": 0, "sort_order": 1,
+      "description": "Core computing subjects of the primary programme. Placeholder list.",
+      "requirements": [
+        {"code": "CORE-FOUND", "label": "Foundation: Introduction to Computer Science and Programming", "kind": "all_courses", "target_course_codes": ["6.100A"], "is_placeholder": true, "sort_order": 1},
+        {"code": "CORE-PROG", "label": "Programming sequence: Fundamentals and Software Construction", "kind": "all_courses", "target_course_codes": ["6.101", "6.102"], "is_placeholder": true, "sort_order": 2},
+        {"code": "CORE-ALG", "label": "Algorithms: one of 6.121 (introduction) or 6.200 (proof-oriented)", "kind": "any_course", "target_course_codes": ["6.121", "6.200"], "min_count": 1, "is_placeholder": true, "sort_order": 3},
+        {"code": "CORE-ARCH", "label": "Computation structures", "kind": "all_courses", "target_course_codes": ["6.191"], "is_placeholder": true, "sort_order": 4}
+      ]
+    },
+    {
+      "code": "INSTITUTE", "name": "Institute-Wide Requirements (General Institute Requirements)", "category": "institute", "min_units": 0, "sort_order": 2,
+      "description": "PLACEHOLDER STRUCTURE ONLY. The full MIT General Institute Requirements (science core, humanities, arts, social sciences, communication, physical education, swimming) cannot be verified here and must be entered by the administrator. Do not assume this group is complete.",
+      "requirements": [
+        {"code": "GIR-MATH-SCI", "label": "Mathematics and basic science core (placeholder)", "kind": "units_from_set", "target_course_codes": ["18.01", "18.02", "18.06", "18.03"], "min_units": 24, "is_placeholder": true, "sort_order": 1},
+        {"code": "GIR-HASS", "label": "Humanities, Arts and Social Sciences concentration (placeholder)", "kind": "elective_units", "min_units": 24, "rules": {"categories": ["institute"]}, "is_placeholder": true, "sort_order": 2}
+      ]
+    },
+    {
+      "code": "RESTRICTED", "name": "Restricted Electives in Computing", "category": "restricted_elective", "min_units": 18, "sort_order": 3,
+      "description": "Choose a set of computing subjects from an approved list. Placeholder set — add more subjects as they are verified.",
+      "requirements": [
+        {"code": "RESTR-UNITS", "label": "Earn at least 18 units of restricted computing electives", "kind": "units_from_set", "target_course_codes": ["6.122", "6.191", "6.300", "18.06"], "min_units": 18, "is_placeholder": true, "sort_order": 1}
+      ]
+    },
+    {
+      "code": "FREE", "name": "Free Electives", "category": "free_elective", "min_units": 12, "sort_order": 4,
+      "description": "Subjects outside the mandatory list. Units earned here do not also count as mandatory requirements.",
+      "requirements": [
+        {"code": "FREE-UNITS", "label": "Earn at least 12 units of free electives", "kind": "elective_units", "min_units": 12, "rules": {"categories": ["free_elective"]}, "is_placeholder": true, "sort_order": 1}
+      ]
+    },
+    {
+      "code": "SUPP", "name": "Supplementary Study (Economics, Finance and other preparation)", "category": "supplementary", "min_units": 0, "sort_order": 5,
+      "description": "Additional subjects outside the formal major: MIT Course 14 (Economics), Course 15 (Finance) and other preparation. These do not count toward mandatory major requirements but are tracked separately.",
+      "requirements": [
+        {"code": "SUPP-ECON", "label": "Economics preparation (14.01 recommended)", "kind": "units_from_set", "target_course_codes": ["14.01"], "min_units": 12, "is_placeholder": true, "sort_order": 1},
+        {"code": "SUPP-FIN", "label": "Finance preparation (15.401 recommended)", "kind": "units_from_set", "target_course_codes": ["15.401"], "min_units": 9, "is_placeholder": true, "sort_order": 2}
+      ]
+    },
+    {
+      "code": "TOTAL", "name": "Total Programme Units", "category": "mandatory", "min_units": 0, "sort_order": 6,
+      "description": "A placeholder total-units threshold. MIT's actual unit requirements must be verified and entered by the administrator.",
+      "requirements": [
+        {"code": "TOTAL-UNITS", "label": "Earn the total units required by the programme version (placeholder threshold)", "kind": "total_units", "min_units": 90, "is_placeholder": true, "sort_order": 1}
+      ]
+    }
+  ]
+}

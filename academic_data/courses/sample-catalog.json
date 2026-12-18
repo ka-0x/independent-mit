@@ -1,0 +1,198 @@
+{
+  "_notice": "DRAFT SAMPLE CATALOGUE — Every entry is UNVERIFIED and REQUIRES ACADEMIC REVIEW. Descriptions were written originally for Independent MIT; they are not official MIT course descriptions. Units, prerequisites and meeting times are placeholders for demonstration and must be checked against official MIT curriculum documentation before academic use.",
+  "departments": [
+    {"code": "6", "name": "Electrical Engineering and Computer Science", "description": "Course 6 — computing and engineering (Independent MIT mapping)."},
+    {"code": "18", "name": "Mathematics", "description": "Course 18 — mathematics."},
+    {"code": "14", "name": "Economics", "description": "Course 14 — economics."},
+    {"code": "15", "name": "Management (Finance)", "description": "Course 15 — management and finance subjects."}
+  ],
+  "terms": [
+    {"code": "2026F", "name": "Fall 2026", "kind": "fall", "start_date": "2026-09-08", "end_date": "2026-12-18", "is_current": false},
+    {"code": "2027I", "name": "IAP 2027", "kind": "iap", "start_date": "2027-01-04", "end_date": "2027-01-29", "is_current": false},
+    {"code": "2027S", "name": "Spring 2027", "kind": "spring", "start_date": "2027-02-01", "end_date": "2027-05-21", "is_current": true},
+    {"code": "2027X", "name": "Summer 2027", "kind": "summer", "start_date": "2027-06-07", "end_date": "2027-08-27", "is_current": false}
+  ],
+  "courses": [
+    {
+      "code": "6.100A", "title": "Introduction to Computer Science and Programming", "department": "6", "units": 12,
+      "description": "A first subject in computing: expressing computation in a programming language, decomposing problems, basic data structures, testing, and reasoning about program behaviour. Independent MIT draft description.",
+      "learning_objectives": ["Write clear, tested programs in Python", "Decompose problems into functions and data abstractions", "Reason about correctness with invariants and tests"],
+      "syllabus": "Week 1-2: expressions, control flow, functions. Week 3-4: iteration, strings, lists. Week 5-6: recursion. Week 7-8: data abstraction and dictionaries. Week 9-10: searching, sorting and growth of functions. Week 11-12: testing and debugging. Week 13-14: project work.",
+      "assessment_structure": "Weekly problem sets, one programming project, a midterm and a final examination (Independent MIT draft).",
+      "prerequisites_note": "None assumed.",
+      "difficulty": "UNVERIFIED", "source_reference": "UNVERIFIED — REQUIRES ACADEMIC REVIEW", "content_origin": "unverified", "is_verified": false
+    },
+    {
+      "code": "6.101", "title": "Fundamentals of Programming", "department": "6", "units": 12,
+      "description": "A programming-intensive subject covering functional abstraction, recursion, data abstraction, algorithmic reasoning and careful software design in Python. Independent MIT draft description.",
+      "learning_objectives": ["Design recursive algorithms and reason about their termination", "Choose appropriate data abstractions", "Analyse time and space costs of programs", "Write readable, tested software"],
+      "syllabus": "Weeks 1-3: functional abstraction and higher-order functions. Weeks 4-6: recursion, trees and search. Weeks 7-8: data abstraction and object-oriented design. Weeks 9-11: algorithms and complexity. Weeks 12-13: software engineering practice. Week 14: review.",
+      "assessment_structure": "Problem sets, programming assignments graded by automated tests and rubrics, a midterm and a final examination (Independent MIT draft).",
+      "prerequisites_note": "6.100A (placeholder — verify).",
+      "difficulty": "UNVERIFIED", "source_reference": "UNVERIFIED — REQUIRES ACADEMIC REVIEW", "content_origin": "unverified", "is_verified": false
+    },
+    {
+      "code": "6.102", "title": "Software Construction", "department": "6", "units": 12,
+      "description": "Building larger software systems: specifications, testing, debugging, modular design and working with real codebases. Independent MIT draft description.",
+      "learning_objectives": ["Write and use specifications", "Design and run effective tests", "Debug systematically", "Refactor and extend existing code"],
+      "syllabus": "Weeks 1-4: specifications and testing. Weeks 5-8: design patterns and modularity. Weeks 9-12: projects in teams or individually. Weeks 13-14: review.",
+      "assessment_structure": "Programming assignments with automated tests, a project and a final examination (Independent MIT draft).",
+      "prerequisites_note": "6.101 (placeholder — verify).",
+      "difficulty": "UNVERIFIED", "source_reference": "UNVERIFIED — REQUIRES ACADEMIC REVIEW", "content_origin": "unverified", "is_verified": false
+    },
+    {
+      "code": "6.121", "title": "Introduction to Algorithms and Data Structures", "department": "6", "units": 12,
+      "description": "Core data structures and algorithm design techniques with an emphasis on correctness arguments and cost analysis. Independent MIT draft description.",
+      "learning_objectives": ["Use lists, stacks, queues, trees, hash tables and graphs", "Apply divide-and-conquer, greedy and dynamic-programming techniques", "Prove correctness and bound running time"],
+      "syllabus": "Weeks 1-3: complexity and sorting. Weeks 4-6: data structures. Weeks 7-9: graphs. Weeks 10-12: algorithm design techniques. Weeks 13-14: review.",
+      "assessment_structure": "Problem sets, proofs, programming exercises and examinations (Independent MIT draft).",
+      "prerequisites_note": "6.100A (placeholder — verify).",
+      "difficulty": "UNVERIFIED", "source_reference": "UNVERIFIED — REQUIRES ACADEMIC REVIEW", "content_origin": "unverified", "is_verified": false
+    },
+    {
+      "code": "6.122", "title": "Design and Analysis of Algorithms", "department": "6", "units": 12,
+      "description": "Advanced algorithm design and analysis: dynamic programming, network flow, NP-completeness and approximation. Independent MIT draft description.",
+      "learning_objectives": ["Design efficient algorithms for complex problems", "Prove correctness and optimality bounds", "Recognise intractable problems"],
+      "syllabus": "Weeks 1-4: dynamic programming and greedy algorithms. Weeks 5-8: graph algorithms and network flow. Weeks 9-11: NP-completeness. Weeks 12-14: approximation and randomised algorithms.",
+      "assessment_structure": "Problem sets with proofs and programming exercises, examinations (Independent MIT draft).",
+      "prerequisites_note": "6.121 and 6.102 (placeholders — verify).",
+      "difficulty": "UNVERIFIED", "source_reference": "UNVERIFIED — REQUIRES ACADEMIC REVIEW", "content_origin": "unverified", "is_verified": false
+    },
+    {
+      "code": "6.191", "title": "Computation Structures", "department": "6", "units": 12,
+      "description": "Digital systems from logic gates to processors: combinational and sequential logic, instruction sets, assembly programming and performance. Independent MIT draft description.",
+      "learning_objectives": ["Design combinational and sequential circuits", "Explain how instructions execute on a processor", "Write small assembly programs"],
+      "syllabus": "Weeks 1-4: combinational logic. Weeks 5-8: sequential logic and finite-state machines. Weeks 9-12: processor architecture and assembly. Weeks 13-14: performance and review.",
+      "assessment_structure": "Laboratory exercises, problem sets, design project and examinations (Independent MIT draft). Laboratory simulations available when hardware is unavailable.",
+      "lab_requirements": "Digital design laboratory exercises; simulation environment provided in the Laboratory workspace.",
+      "prerequisites_note": "6.102 (placeholder — verify).",
+      "difficulty": "UNVERIFIED", "source_reference": "UNVERIFIED — REQUIRES ACADEMIC REVIEW", "content_origin": "unverified", "is_verified": false
+    },
+    {
+      "code": "6.200", "title": "Design and Analysis of Algorithms (Honours Stream)", "department": "6", "units": 12,
+      "description": "Proof-oriented treatment of algorithm design and analysis with rigorous correctness and complexity arguments. Independent MIT draft description.",
+      "learning_objectives": ["Write rigorous correctness proofs", "Analyse algorithms with recurrences and potential arguments"],
+      "syllabus": "See 6.122 topic list with additional proof work (Independent MIT draft).",
+      "assessment_structure": "Proof-based problem sets and examinations (Independent MIT draft).",
+      "prerequisites_note": "6.122 (placeholder — verify).",
+      "difficulty": "UNVERIFIED", "source_reference": "UNVERIFIED — REQUIRES ACADEMIC REVIEW", "content_origin": "unverified", "is_verified": false
+    },
+    {
+      "code": "6.300", "title": "Introduction to Numerical Methods", "department": "6", "units": 12,
+      "description": "Floating-point arithmetic, root finding, linear systems, interpolation, numerical integration and differential equations. Independent MIT draft description.",
+      "learning_objectives": ["Implement classical numerical algorithms", "Estimate and explain numerical error"],
+      "syllabus": "Weeks 1-3: floating point and error. Weeks 4-6: root finding and interpolation. Weeks 7-9: linear algebra computations. Weeks 10-12: ODEs and integration.",
+      "assessment_structure": "Problem sets, programming assignments and examinations (Independent MIT draft).",
+      "prerequisites_note": "6.100A and 18.03 (placeholders — verify).",
+      "difficulty": "UNVERIFIED", "source_reference": "UNVERIFIED — REQUIRES ACADEMIC REVIEW", "content_origin": "unverified", "is_verified": false
+    },
+    {
+      "code": "18.01", "title": "Calculus I", "department": "18", "units": 12,
+      "description": "Single-variable calculus: limits, derivatives, integration and applications. Independent MIT draft description; offered as additional mathematics preparation.",
+      "learning_objectives": ["Differentiate and integrate standard functions", "Apply calculus to rates and areas"],
+      "syllabus": "Derivatives, techniques of integration, applications.",
+      "assessment_structure": "Problem sets and examinations (Independent MIT draft).",
+      "prerequisites_note": "None assumed.",
+      "difficulty": "UNVERIFIED", "source_reference": "UNVERIFIED — REQUIRES ACADEMIC REVIEW", "content_origin": "unverified", "is_verified": false
+    },
+    {
+      "code": "18.02", "title": "Calculus II", "department": "18", "units": 12,
+      "description": "Multivariable calculus: partial derivatives, multiple integrals, vector calculus. Independent MIT draft description.",
+      "learning_objectives": ["Work with multivariable functions and vector fields", "Apply integral theorems"],
+      "syllabus": "Partial derivatives, multiple integrals, line and surface integrals, divergence and Stokes theorems.",
+      "assessment_structure": "Problem sets and examinations (Independent MIT draft).",
+      "prerequisites_note": "18.01 (placeholder — verify).",
+      "difficulty": "UNVERIFIED", "source_reference": "UNVERIFIED — REQUIRES ACADEMIC REVIEW", "content_origin": "unverified", "is_verified": false
+    },
+    {
+      "code": "18.06", "title": "Linear Algebra", "department": "18", "units": 12,
+      "description": "Matrices, vector spaces, eigenvalues, orthogonality and least squares with applications. Independent MIT draft description; strong preparation for computing subjects.",
+      "learning_objectives": ["Solve linear systems and interpret them geometrically", "Compute eigenvalues, eigenvectors and decompositions"],
+      "syllabus": "Weeks 1-4: systems and elimination. Weeks 5-8: vector spaces and projections. Weeks 9-12: eigenvalues, SVD and applications.",
+      "assessment_structure": "Problem sets and examinations (Independent MIT draft).",
+      "prerequisites_note": "18.02 (placeholder — verify).",
+      "difficulty": "UNVERIFIED", "source_reference": "UNVERIFIED — REQUIRES ACADEMIC REVIEW", "content_origin": "unverified", "is_verified": false
+    },
+    {
+      "code": "18.03", "title": "Differential Equations", "department": "18", "units": 12,
+      "description": "Ordinary differential equations: first and second order equations, linear systems and numerical methods. Independent MIT draft description.",
+      "learning_objectives": ["Model systems with differential equations", "Solve linear ODEs and interpret solutions"],
+      "syllabus": "First-order equations, linear second-order equations, systems, numerical methods.",
+      "assessment_structure": "Problem sets and examinations (Independent MIT draft).",
+      "prerequisites_note": "18.02 (placeholder — verify).",
+      "difficulty": "UNVERIFIED", "source_reference": "UNVERIFIED — REQUIRES ACADEMIC REVIEW", "content_origin": "unverified", "is_verified": false
+    },
+    {
+      "code": "14.01", "title": "Principles of Microeconomics", "department": "14", "units": 12,
+      "description": "Supply and demand, consumer and producer theory, market structure and welfare. Independent MIT draft description; additional economics preparation.",
+      "learning_objectives": ["Use marginal analysis", "Explain market outcomes under different structures"],
+      "syllabus": "Consumer theory, producer theory, competitive and imperfect markets, welfare.",
+      "assessment_structure": "Problem sets and examinations (Independent MIT draft).",
+      "prerequisites_note": "None assumed.",
+      "difficulty": "UNVERIFIED", "source_reference": "UNVERIFIED — REQUIRES ACADEMIC REVIEW", "content_origin": "unverified", "is_verified": false
+    },
+    {
+      "code": "15.401", "title": "Finance Theory I", "department": "15", "units": 9,
+      "description": "Time value of money, asset pricing, risk and return, and capital budgeting. Independent MIT draft description; supplementary finance subject.",
+      "learning_objectives": ["Value cash flows", "Explain risk-return trade-offs and asset pricing models"],
+      "syllabus": "Present value, fixed income, equities, portfolio theory, CAPM.",
+      "assessment_structure": "Problem sets and examinations (Independent MIT draft).",
+      "prerequisites_note": "14.01 and 18.02 recommended (placeholders — verify).",
+      "difficulty": "UNVERIFIED", "source_reference": "UNVERIFIED — REQUIRES ACADEMIC REVIEW", "content_origin": "unverified", "is_verified": false
+    }
+  ],
+  "prerequisites": [
+    {"course": "6.101", "prerequisite": "6.100A"},
+    {"course": "6.102", "prerequisite": "6.101"},
+    {"course": "6.121", "prerequisite": "6.100A"},
+    {"course": "6.122", "prerequisite": "6.121"},
+    {"course": "6.122", "prerequisite": "6.102"},
+    {"course": "6.191", "prerequisite": "6.102"},
+    {"course": "6.200", "prerequisite": "6.122"},
+    {"course": "6.300", "prerequisite": "6.100A"},
+    {"course": "6.300", "prerequisite": "18.03"},
+    {"course": "18.02", "prerequisite": "18.01"},
+    {"course": "18.06", "prerequisite": "18.02"},
+    {"course": "18.03", "prerequisite": "18.02"},
+    {"course": "15.401", "prerequisite": "14.01"}
+  ],
+  "offerings": [
+    {"course": "6.101", "term": "2027S", "section": "1", "instructor_name": "Independent MIT Faculty Agent", "modality": "in_person", "meetings": [
+      {"kind": "lecture", "day_of_week": 0, "start_time": "10:00", "end_time": "11:00", "location": "Building 34, Room 101"},
+      {"kind": "lecture", "day_of_week": 2, "start_time": "10:00", "end_time": "11:00", "location": "Building 34, Room 101"},
+      {"kind": "lecture", "day_of_week": 4, "start_time": "10:00", "end_time": "11:00", "location": "Building 34, Room 101"},
+      {"kind": "recitation", "day_of_week": 1, "start_time": "14:00", "end_time": "15:00", "location": "Building 34, Room 301", "notes": "R1"},
+      {"kind": "recitation", "day_of_week": 3, "start_time": "11:00", "end_time": "12:00", "location": "Building 34, Room 302", "notes": "R2"}
+    ]},
+    {"course": "6.102", "term": "2027S", "section": "1", "instructor_name": "Independent MIT Faculty Agent", "modality": "in_person", "meetings": [
+      {"kind": "lecture", "day_of_week": 0, "start_time": "11:00", "end_time": "12:00", "location": "Building 32, Room 123"},
+      {"kind": "lecture", "day_of_week": 2, "start_time": "11:00", "end_time": "12:00", "location": "Building 32, Room 123"},
+      {"kind": "lecture", "day_of_week": 4, "start_time": "11:00", "end_time": "12:00", "location": "Building 32, Room 123"},
+      {"kind": "recitation", "day_of_week": 1, "start_time": "13:00", "end_time": "14:00", "location": "Building 32, Room 124", "notes": "R1"},
+      {"kind": "recitation", "day_of_week": 3, "start_time": "13:00", "end_time": "14:00", "location": "Building 32, Room 124", "notes": "R2"}
+    ]},
+    {"course": "6.121", "term": "2027S", "section": "1", "instructor_name": "Independent MIT Faculty Agent", "modality": "hybrid", "meetings": [
+      {"kind": "lecture", "day_of_week": 1, "start_time": "13:00", "end_time": "14:30", "location": "Building 46, Room 3003"},
+      {"kind": "lecture", "day_of_week": 3, "start_time": "13:00", "end_time": "14:30", "location": "Building 46, Room 3003"}
+    ]},
+    {"course": "6.191", "term": "2027S", "section": "1", "instructor_name": "Independent MIT Faculty Agent", "modality": "in_person", "meetings": [
+      {"kind": "lecture", "day_of_week": 0, "start_time": "13:00", "end_time": "14:00", "location": "Building 38, Room 201"},
+      {"kind": "lecture", "day_of_week": 2, "start_time": "13:00", "end_time": "14:00", "location": "Building 38, Room 201"},
+      {"kind": "lecture", "day_of_week": 4, "start_time": "13:00", "end_time": "14:00", "location": "Building 38, Room 201"},
+      {"kind": "lab", "day_of_week": 3, "start_time": "14:00", "end_time": "17:00", "location": "Computer Lab 38-600", "notes": "L1"}
+    ]},
+    {"course": "18.06", "term": "2027S", "section": "1", "instructor_name": "Independent MIT Faculty Agent", "modality": "in_person", "meetings": [
+      {"kind": "lecture", "day_of_week": 0, "start_time": "14:00", "end_time": "15:30", "location": "Building 2, Room 190"},
+      {"kind": "lecture", "day_of_week": 2, "start_time": "14:00", "end_time": "15:30", "location": "Building 2, Room 190"}
+    ]},
+    {"course": "14.01", "term": "2027S", "section": "1", "instructor_name": "Independent MIT Faculty Agent", "modality": "in_person", "meetings": [
+      {"kind": "lecture", "day_of_week": 1, "start_time": "09:00", "end_time": "10:30", "location": "Building E52, Room 001"},
+      {"kind": "lecture", "day_of_week": 3, "start_time": "09:00", "end_time": "10:30", "location": "Building E52, Room 001"}
+    ]},
+    {"course": "6.100A", "term": "2027S", "section": "1", "instructor_name": "Independent MIT Faculty Agent", "modality": "in_person", "meetings": [
+      {"kind": "lecture", "day_of_week": 1, "start_time": "11:00", "end_time": "12:30", "location": "Building 10, Room 250"},
+      {"kind": "lecture", "day_of_week": 3, "start_time": "11:00", "end_time": "12:30", "location": "Building 10, Room 250"}
+    ]},
+    {"course": "6.100A", "term": "2027S", "section": "ASYNC", "instructor_name": "Self-study", "modality": "async", "notes": "Asynchronous self-study section: define your own study sessions in the Class Planner."}
+  ]
+}

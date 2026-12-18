@@ -1,0 +1,56 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+.envrc
+.direnv/
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Django local data
+backend/db.sqlite3
+backend/db.sqlite3-journal
+*.sqlite3*
+*.sqlite3-wal
+*.sqlite3-shm
+backend/media/
+backend/staticfiles/
+*.dump
+pgdata/
+postgres-data/
+volumes/
+
+# Node / frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+
+# Logs and temporary files
+*.log
+logs/
+
+# Backups and archives
+infrastructure/backups/*.sqlite3
+infrastructure/backups/*.sql
+infrastructure/backups/*.json
+infrastructure/backups/*.zip
+*.tar.gz
+independent-mit-v*.zip
+*.sha256
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

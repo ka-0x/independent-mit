@@ -1,0 +1,130 @@
+/* ==========================================================================
+   Independent MIT — Design Tokens
+   An independent identity inspired by the MIT academic environment.
+   Cardinal red is used sparingly for primary actions and active states.
+   ========================================================================== */
+:root {
+  /* Brand palette */
+  --imit-cardinal: #a31f34;
+  --imit-cardinal-deep: #7a1728;
+  --imit-cardinal-soft: #f6e9ec;
+  --imit-white: #ffffff;
+  --imit-offwhite: #f7f6f2;
+  --imit-grey-100: #efeeea;
+  --imit-grey-200: #e5e5e5;
+  --imit-grey-400: #b9b9b7;
+  --imit-grey-500: #8a8b8c;
+  --imit-charcoal: #222222;
+  --imit-navy: #1c2b39;
+  --imit-navy-soft: #263a4d;
+  --imit-blue: #1f5f8b;
+
+  /* Semantic surfaces */
+  --bg: var(--imit-offwhite);
+  --surface: var(--imit-white);
+  --surface-2: #fbfaf7;
+  --surface-inset: var(--imit-grey-100);
+  --ink: var(--imit-charcoal);
+  --ink-2: #4b4f52;
+  --ink-muted: #6e7276;
+  --border: #dcdad4;
+  --border-strong: #c3c1ba;
+  --sidebar-bg: var(--imit-navy);
+  --sidebar-ink: #e8edf2;
+  --sidebar-muted: #9fb0c0;
+  --sidebar-active: #2f465c;
+  --topbar-bg: var(--imit-white);
+  --link: #7a1728;
+
+  /* Semantic states (kept distinct from cardinal red) */
+  --success: #1d6b45;
+  --success-bg: #e7f3ec;
+  --warning: #8a5a00;
+  --warning-bg: #fbf1dc;
+  --error: #b3261e;
+  --error-bg: #fbe9e7;
+  --info: #1f5f8b;
+  --info-bg: #e6f0f7;
+  --pending: #5b4b8a;
+  --pending-bg: #eeebf7;
+  --disabled: #9a9a98;
+  --disabled-bg: #ececeb;
+
+  /* Typography */
+  --font-sans: "Inter", "Segoe UI", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", "SF Mono", "Cascadia Code", Consolas, "Courier New", monospace;
+  --text-xs: 0.72rem;
+  --text-sm: 0.82rem;
+  --text-base: 0.94rem;
+  --text-md: 1.05rem;
+  --text-lg: 1.22rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 1.9rem;
+  --text-3xl: 2.35rem;
+  --leading: 1.55;
+
+  /* Spacing scale (4px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Shape, elevation, layout */
+  --radius-sm: 3px;
+  --radius: 5px;
+  --radius-lg: 8px;
+  --shadow-sm: 0 1px 2px rgba(20, 26, 33, 0.06);
+  --shadow-md: 0 4px 14px rgba(20, 26, 33, 0.09);
+  --shadow-lg: 0 16px 40px rgba(20, 26, 33, 0.18);
+  --sidebar-w: 252px;
+  --topbar-h: 58px;
+  --content-max: 1280px;
+
+  /* Texture: fine engineering-paper grid */
+  --grid-line: rgba(34, 34, 34, 0.045);
+  --grid-line-strong: rgba(34, 34, 34, 0.075);
+
+  --focus-ring: 0 0 0 3px rgba(31, 95, 139, 0.38);
+}
+
+[data-theme="dark"] {
+  --bg: #12171d;
+  --surface: #1a222b;
+  --surface-2: #1e2832;
+  --surface-inset: #141c24;
+  --ink: #e9edf1;
+  --ink-2: #c3ccd5;
+  --ink-muted: #93a0ad;
+  --border: #2e3a46;
+  --border-strong: #41505f;
+  --sidebar-bg: #0e141a;
+  --sidebar-ink: #e3eaf1;
+  --sidebar-muted: #8ea0b2;
+  --sidebar-active: #24374a;
+  --topbar-bg: #1a222b;
+  --link: #f0a2ae;
+  --imit-cardinal-soft: #3a1d24;
+  --success: #6fcb99;
+  --success-bg: #173326;
+  --warning: #e7b969;
+  --warning-bg: #382c14;
+  --error: #f08a83;
+  --error-bg: #3b1d1b;
+  --info: #7fb8dd;
+  --info-bg: #162c3c;
+  --pending: #b9a8e8;
+  --pending-bg: #282242;
+  --disabled: #7b8792;
+  --disabled-bg: #232c35;
+  --grid-line: rgba(255, 255, 255, 0.035);
+  --grid-line-strong: rgba(255, 255, 255, 0.06);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.55);
+}
