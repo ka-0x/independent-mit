@@ -1,8 +1,12 @@
 """Seed Independent MIT with academic data and demo accounts.
 
 Usage:
-    python manage.py seed_academic              # idempotent: adds what is missing
-    python manage.py seed_academic --reset-demo # also resets the demo accounts' password
+    python manage.py seed_academic               # idempotent: adds what is missing (local use)
+    python manage.py seed_academic --reset-demo  # also resets the demo accounts' password
+    python manage.py seed_academic --no-demo-users # academic data only; no known demo accounts
+
+Production deployments use --no-demo-users so no account with a publicly
+known password is ever created. Academic data stays separate from demo users.
 
 All course and curriculum data is loaded from academic_data/ and is marked
 UNVERIFIED — REQUIRES ACADEMIC REVIEW unless the source file says otherwise.
@@ -32,6 +36,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--reset-demo", action="store_true", help="Reset the demo account passwords.")
+        parser.add_argument("--no-demo-users", action="store_true", help="Do not create the student/faculty/admin demo accounts (use in production).")
         parser.add_argument("--no-content", action="store_true", help="Skip demo LMS/assessment content.")
 
     @transaction.atomic
@@ -40,11 +45,16 @@ class Command(BaseCommand):
         ensure_agents()
         catalog = self.seed_catalog()
         programme, version = self.seed_curriculum()
-        accounts = self.seed_accounts(options["reset_demo"], programme)
+        # Demo accounts are opt-out. Production runs use --no-demo-users.
+        if options["no_demo_users"]:
+            accounts = []
+            self.stdout.write("Demo accounts skipped (--no-demo-users).")
+        else:
+            accounts = self.seed_accounts(options["reset_demo"], programme)
         if not options["no_content"]:
-            self.seed_content(version)
+            self.seed_content(version, include_demo=not options["no_demo_users"])
         self.stdout.write(self.style.SUCCESS(
-            f"Seed complete: {catalog['created']} | programme {programme.code} v{version.version_code} | accounts: {', '.join(accounts)}"
+            f"Seed complete: {catalog['created']} | programme {programme.code} v{version.version_code} | accounts: {', '.join(accounts) or 'none'}"
         ))
 
     def seed_roles(self):
@@ -117,7 +127,7 @@ class Command(BaseCommand):
             created.append(username)
         return created
 
-    def seed_content(self, version):
+    def seed_content(self, version, include_demo=True):
         from apps.ai_faculty.models import KnowledgeSource
         from apps.assessment.models import Assessment, Rubric, RubricCriterion
         from apps.discussions.models import OfficeHourSlot
@@ -296,9 +306,9 @@ class Command(BaseCommand):
         OfficeHourSlot.objects.get_or_create(course=c101, day_of_week=4, start_time=time(15, 0), defaults={"end_time": time(16, 0), "host_name": "Course Professor Agent", "host_agent_slug": "professor", "location": "Building 34, Room 101", "mode": "in_person", "capacity": 6, "notes": "Conceptual questions about lectures and readings."})
         OfficeHourSlot.objects.get_or_create(course=c181, day_of_week=1, start_time=time(16, 0), defaults={"end_time": time(17, 0), "host_name": "Teaching Assistant Agent", "host_agent_slug": "teaching_assistant", "location": "Online — Independent MIT room", "mode": "online", "capacity": 4})
 
-        # --- Demo discussion thread ---
+        # --- Demo discussion thread (only when demo users are present) ---
         from apps.discussions.models import DiscussionMessage, DiscussionThread
-        student = User.objects.filter(username="student").first()
+        student = User.objects.filter(username="student").first() if include_demo else None
         if student:
             t = DiscussionThread.objects.create(course=c101, author=student, title="How do I prove that a recursive function terminates?", body="In Problem Set 1 question 2, I need to prove termination of a recursive tree-height function. What is the structure of a termination argument?", category="assignment", linked_item="Problem Set 1: Recursion, Termination and Big-O")
             DiscussionMessage.objects.create(thread=t, author=student, author_name=student.display_name, body="I think I need a measure that decreases, but I am not sure how to state it formally.")

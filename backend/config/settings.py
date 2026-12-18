@@ -138,6 +138,9 @@ AI_BASE_URL = os.environ.get("AI_BASE_URL", "https://api.openai.com/v1")
 AI_MODEL = os.environ.get("AI_MODEL", "gpt-4o-mini")
 AI_REQUEST_TIMEOUT = int(os.environ.get("AI_REQUEST_TIMEOUT", "60"))
 
+# Public self-registration. Allowed in local development; forced off in production settings.
+ALLOW_PUBLIC_REGISTRATION = os.environ.get("DJANGO_ALLOW_PUBLIC_REGISTRATION", "true").lower() in ("1", "true", "yes")
+
 # Laboratory code runner limits
 LAB_EXECUTION_ENABLED = os.environ.get("LAB_EXECUTION_ENABLED", "true").lower() in ("1", "true", "yes")
 LAB_MAX_OUTPUT_CHARS = 20000

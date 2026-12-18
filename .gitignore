@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!.env.production.example
 .envrc
 .direnv/
 *.pem
@@ -45,6 +46,7 @@ infrastructure/backups/*.sqlite3
 infrastructure/backups/*.sql
 infrastructure/backups/*.json
 infrastructure/backups/*.zip
+infrastructure/backups/production/
 *.tar.gz
 independent-mit-v*.zip
 *.sha256

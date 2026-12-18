@@ -1,15 +1,18 @@
 from datetime import timedelta
 
 from django.conf import settings
+from django.http import Http404
 from django.utils import timezone
 from rest_framework import serializers, viewsets
-from rest_framework.decorators import action
+from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from apps.identity.media import safe_download_response
 from apps.identity.models import User, notify, record_audit
 from apps.identity.permissions import IsAcademicStaff, IsGraderOrAdmin
-from apps.laboratories.services import run_tests
+from apps.laboratories.services import SandboxError, run_tests
 from .grading import GradingError, finalize_grade, grade_submission
 from .models import (
     Assessment, AutomatedTestResult, ExaminationSession, Feedback, Grade, GradeComponent,
@@ -181,7 +184,11 @@ class AssessmentViewSet(viewsets.ModelViewSet):
 
         # Run automated tests immediately for programming work (results are visible to the student).
         if assessment.test_cases and submission.code.strip():
-            results, _meta = run_tests(submission.code, submission.language or "python", assessment.test_cases, time_limit=5, memory_mb=256)
+            try:
+                results, _meta = run_tests(submission.code, submission.language or "python", assessment.test_cases, time_limit=5, memory_mb=256)
+            except SandboxError:
+                # Code execution is disabled on this server (production setting).
+                results = []
             for i, r in enumerate(results):
                 AutomatedTestResult.objects.create(
                     submission=submission, test_name=r["name"], passed=r["passed"], output=r.get("output", "")[:8000],
@@ -208,8 +215,12 @@ class SubmissionFileSerializer(serializers.ModelSerializer):
         fields = ["id", "filename", "size", "kind", "url"]
 
     def get_url(self, obj):
+        # Authenticated download endpoint; never expose the raw /media/ path.
+        if not obj.file:
+            return None
+        path = f"/api/media/submissions/{obj.pk}/"
         request = self.context.get("request")
-        return request.build_absolute_uri(obj.file.url) if request and obj.file else None
+        return request.build_absolute_uri(path) if request else path
 
 
 class TestResultSerializer(serializers.ModelSerializer):
@@ -252,7 +263,7 @@ def submission_summary(submission, user):
         "course_id": submission.assessment.course_id, "student": submission.student_id, "student_name": submission.student.display_name,
         "attempt_number": submission.attempt_number, "status": submission.status, "submitted_at": submission.submitted_at,
         "is_late": submission.is_late, "code": submission.code, "text_answer": submission.text_answer, "language": submission.language, "note": submission.note,
-        "files": SubmissionFileSerializer(submission.files.all(), many=True, context={"request": getattr(user, "_request", None)}).data if False else [{"id": f.id, "filename": f.filename, "size": f.size, "kind": f.kind} for f in submission.files.all()],
+        "files": [{"id": f.id, "filename": f.filename, "size": f.size, "kind": f.kind, "url": f"/api/media/submissions/{f.pk}/"} for f in submission.files.all()],
         "test_results": TestResultSerializer(tests, many=True).data,
         "tests_passed": sum(1 for t in tests if t.passed), "tests_total": tests.count(),
         "grade": GradeSerializer(grade).data if grade else None,
@@ -260,6 +271,23 @@ def submission_summary(submission, user):
         "is_exam": bool(submission.assessment.time_limit_minutes),
     }
     return data
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def download_submission_file(request, pk):
+    """Authorised download for a submission attachment.
+
+    Owner student, academic staff with the app's existing staff roles, or
+    superuser/administrator. Other students are refused.
+    """
+    submission_file = SubmissionFile.objects.select_related("submission").filter(pk=pk).first()
+    if submission_file is None:
+        raise Http404("File not found.")
+    user = request.user
+    if not (user.is_superuser or submission_file.submission.student_id == user.pk or is_staff_user(user)):
+        raise PermissionDenied("You do not have access to this file.")
+    return safe_download_response(submission_file.file, submission_file.filename)
 
 
 class SubmissionViewSet(viewsets.ReadOnlyModelViewSet):

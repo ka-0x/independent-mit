@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import transaction
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
@@ -42,8 +43,16 @@ class RefreshView(TokenRefreshView):
 class RegisterView(APIView):
     permission_classes = [AllowAny]
 
-    @transaction.atomic
     def post(self, request):
+        if not getattr(settings, "ALLOW_PUBLIC_REGISTRATION", True):
+            return Response(
+                {"detail": "Public registration is disabled. Ask an administrator to create your account."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        return self._register(request)
+
+    @transaction.atomic
+    def _register(self, request):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()

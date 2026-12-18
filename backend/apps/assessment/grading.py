@@ -21,7 +21,7 @@ from django.utils import timezone
 from decimal import Decimal, ROUND_HALF_UP
 
 from apps.identity.models import notify, record_audit
-from apps.laboratories.services import run_code, run_tests
+from apps.laboratories.services import SandboxError, run_code, run_tests
 from integrations.ai_providers.client import AIUnavailable, chat, provider_status
 from .models import (
     AutomatedTestResult, Feedback, Grade, GradeComponent, GradeRevision, GradeReview, Submission,
@@ -82,7 +82,12 @@ def _run_submission_tests(submission, criteria):
     if not a.test_cases:
         return None
     language = submission.language or a.language or "python"
-    results, meta = run_tests(submission.code, language, a.test_cases, time_limit=5, memory_mb=256)
+    try:
+        results, meta = run_tests(submission.code, language, a.test_cases, time_limit=5, memory_mb=256)
+    except SandboxError:
+        # Code execution is disabled on this server (production setting):
+        # fall back to heuristic/AI/manual grading with no test results.
+        return None
     AutomatedTestResult.objects.filter(submission=submission).delete()
     for i, r in enumerate(results):
         AutomatedTestResult.objects.create(

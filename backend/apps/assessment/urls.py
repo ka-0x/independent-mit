@@ -2,7 +2,7 @@ from rest_framework.routers import DefaultRouter
 
 from .views import (
     AssessmentViewSet, ExaminationSessionViewSet, GradeReviewViewSet, GradeRevisionSerializer,
-    RubricCriterionViewSet, RubricViewSet, SubmissionViewSet,
+    RubricCriterionViewSet, RubricViewSet, SubmissionViewSet, download_submission_file,
 )
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
@@ -44,4 +44,5 @@ def grade_revisions(request, submission_id):
 urlpatterns = router.urls + [
     path("my-grades/", my_grades, name="my-grades"),
     path("submissions/<int:submission_id>/revisions/", grade_revisions, name="grade-revisions"),
+    path("media/submissions/<int:pk>/", download_submission_file, name="media-submission-download"),
 ]

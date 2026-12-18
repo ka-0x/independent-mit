@@ -107,6 +107,28 @@ export function results<T = any>(data: any): T[] {
   return Array.isArray(data) ? data : data.results ?? [];
 }
 
+/* Download a private media file through the authenticated API and save it as a blob. */
+export async function downloadMedia(url: string, fallbackName = "download") {
+  const parsed = new URL(url, window.location.origin);
+  const marker = parsed.pathname.indexOf("/api/");
+  const path = marker >= 0 ? parsed.pathname.slice(marker + 4) : parsed.pathname;
+  const res = await request<Response>("GET", path + parsed.search, undefined, { raw: true });
+  const blob = await res.blob();
+  const disposition = res.headers.get("Content-Disposition") || "";
+  const match = /filename\*?=(?:UTF-8''|")?([^";]+)/i.exec(disposition);
+  let name = fallbackName;
+  if (match && match[1]) {
+    const raw = match[1].replace(/"/g, "").trim();
+    try { name = decodeURIComponent(raw); } catch { name = raw; }
+  }
+  const blobUrl = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = blobUrl;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(blobUrl);
+}
+
 export function mediaUrl(url?: string | null) {
   if (!url) return "";
   if (url.startsWith("http")) return url;

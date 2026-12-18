@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useApi } from "../hooks/useApi";
-import { api } from "../services/api";
+import { api, downloadMedia } from "../services/api";
 import { Badge, Card, Empty, ErrorBox, Field, Loading, Modal, Notice, PageHeader, ProgressBar, Tabs } from "../components/ui";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -190,7 +190,7 @@ export default function CourseWorkspace() {
           {d.resources.map((r: any) => (
             <div key={r.id} className="row-between" style={{ padding: "10px 16px", borderBottom: "1px solid var(--border)" }}>
               <div><Badge tone="outline">{r.kind}</Badge> <b>{r.title}</b><div className="small">{new Date(r.created_at).toLocaleString()}</div></div>
-              {r.file_url ? <a className="btn btn-sm" href={r.file_url} target="_blank" rel="noreferrer">Download</a> : r.url ? <a className="btn btn-sm" href={r.url} target="_blank" rel="noreferrer">Open link</a> : null}
+              {r.file_url ? <button className="btn btn-sm" onClick={async () => { setErr(null); try { await downloadMedia(r.file_url, r.title); } catch (e: any) { setErr(e.message || "Download failed"); } }}>Download</button> : r.url ? <a className="btn btn-sm" href={r.url} target="_blank" rel="noreferrer">Open link</a> : null}
             </div>
           ))}
         </Card>

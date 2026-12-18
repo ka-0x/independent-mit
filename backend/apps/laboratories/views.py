@@ -4,7 +4,7 @@ from rest_framework.response import Response
 
 from apps.identity.permissions import IsAcademicStaff
 from .models import LabExercise, LabSubmission
-from .services import SUPPORTED_LANGUAGES, run_code, run_tests
+from .services import SUPPORTED_LANGUAGES, SandboxError, run_code, run_tests
 
 
 class LabExerciseSerializer(serializers.ModelSerializer):
@@ -63,6 +63,12 @@ class LabExerciseViewSet(viewsets.ModelViewSet):
         language = request.data.get("language") or exercise.language
         if language not in SUPPORTED_LANGUAGES:
             return Response({"detail": f"Unsupported language: {language}"}, status=400)
+        try:
+            return self._run_exercise(request, exercise, code, language)
+        except SandboxError as exc:
+            return Response({"detail": str(exc)}, status=403)
+
+    def _run_exercise(self, request, exercise, code, language):
         if exercise.test_cases:
             results, meta = run_tests(code, language, exercise.test_cases, time_limit=exercise.time_limit_seconds, memory_mb=exercise.memory_limit_mb)
             passed = sum(1 for r in results if r["passed"])
@@ -109,7 +115,10 @@ def run_playground(request):
         return Response({"detail": f"Unsupported language: {language}"}, status=400)
     if len(code) > 100_000:
         return Response({"detail": "Code is too long."}, status=400)
-    result = run_code(language, code, request.data.get("stdin", ""), time_limit=int(request.data.get("time_limit", 5)), memory_mb=int(request.data.get("memory_mb", 256)))
+    try:
+        result = run_code(language, code, request.data.get("stdin", ""), time_limit=int(request.data.get("time_limit", 5)), memory_mb=int(request.data.get("memory_mb", 256)))
+    except SandboxError as exc:
+        return Response({"detail": str(exc)}, status=403)
     return Response(result)
 
 

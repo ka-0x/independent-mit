@@ -2,6 +2,9 @@ import { useState } from "react";
 import { useAuth } from "../hooks/useAuth";
 import { ErrorBox, Field, Notice } from "../components/ui";
 
+// Production builds set VITE_ALLOW_REGISTRATION=false; local development keeps registration.
+const allowRegistration = (import.meta as any).env?.VITE_ALLOW_REGISTRATION !== "false";
+
 export default function Login() {
   const { login, register } = useAuth();
   const [mode, setMode] = useState<"login" | "register">("login");
@@ -16,7 +19,7 @@ export default function Login() {
     setBusy(true);
     setError(null);
     try {
-      if (mode === "login") await login(form.username, form.password);
+      if (mode === "login" || !allowRegistration) await login(form.username, form.password);
       else await register(form);
     } catch (err: any) {
       setError(err.message || "Could not sign in");
@@ -50,26 +53,28 @@ export default function Login() {
           <ErrorBox message={error} />
           <form onSubmit={submit}>
             <Field label="Username"><input type="text" value={form.username} onChange={set("username")} autoComplete="username" required /></Field>
-            {mode === "register" && (
+            {mode === "register" && allowRegistration && (
               <>
                 <Field label="Display name"><input type="text" value={form.display_name} onChange={set("display_name")} required /></Field>
                 <Field label="Email"><input type="email" value={form.email} onChange={set("email")} /></Field>
               </>
             )}
             <Field label="Password"><input type="password" value={form.password} onChange={set("password")} autoComplete={mode === "login" ? "current-password" : "new-password"} required /></Field>
-            {mode === "register" && (
+            {mode === "register" && allowRegistration && (
               <Field label="Confirm password" hint="At least 8 characters, not entirely numeric."><input type="password" value={form.password_confirm} onChange={set("password_confirm")} required /></Field>
             )}
             <button className="btn btn-primary" style={{ width: "100%", padding: "10px 14px", marginTop: 6 }} disabled={busy}>{busy ? "Please wait…" : mode === "login" ? "Sign in" : "Create account"}</button>
           </form>
           <div style={{ marginTop: 16, textAlign: "center" }} className="small">
-            {mode === "login" ? (
+            {!allowRegistration ? (
+              <>Need an account? Ask your administrator to create one.</>
+            ) : mode === "login" ? (
               <>No account yet? <button className="link-btn" onClick={() => { setMode("register"); setError(null); }}>Register as a student</button></>
             ) : (
               <>Already registered? <button className="link-btn" onClick={() => { setMode("login"); setError(null); }}>Sign in</button></>
             )}
           </div>
-          {mode === "login" && (
+          {mode === "login" && allowRegistration && (
             <div style={{ marginTop: 20 }}>
               <Notice tone="info">
                 <strong>Demo accounts (after seeding)</strong>

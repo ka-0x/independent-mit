@@ -1,9 +1,14 @@
+import os
+
+from django.http import Http404
 from rest_framework import serializers, viewsets
-from rest_framework.decorators import action, api_view
+from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.catalog.models import Course, CourseOffering
+from apps.identity.media import STAFF_ROLES, safe_download_response
 from apps.identity.models import notify, record_audit
 from apps.identity.permissions import IsAcademicStaff, IsAdministrator
 from .models import (
@@ -74,8 +79,10 @@ class ResourceSerializer(serializers.ModelSerializer):
     def get_file_url(self, obj):
         if not obj.file:
             return None
+        # Authenticated download endpoint; never expose the raw /media/ path.
+        path = f"/api/media/resources/{obj.pk}/"
         request = self.context.get("request")
-        return request.build_absolute_uri(obj.file.url) if request else obj.file.url
+        return request.build_absolute_uri(path) if request else path
 
     def validate(self, attrs):
         if not attrs.get("file") and not attrs.get("url") and not getattr(self.instance, "file", None) and not getattr(self.instance, "url", ""):
@@ -279,6 +286,27 @@ def course_workspace(request, course_id):
         "progress": {"activities_completed": len(completed & set(LearningActivity.objects.filter(course=course).values_list("id", flat=True))), "activities_total": activities_total},
         "can_manage": user.has_role("administrator", "professor", "teaching_assistant", "laboratory_instructor"),
     })
+
+
+def _can_access_resource(user, resource):
+    """Staff/admin always; the uploader; or a student enrolled in the course."""
+    if user.is_superuser or user.has_role(*STAFF_ROLES):
+        return True
+    if resource.uploaded_by_id == user.pk:
+        return True
+    return Enrolment.objects.filter(student=user, offering__course_id=resource.course_id).exclude(status="dropped").exists()
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def download_resource(request, pk):
+    """Authorised download for a course resource file."""
+    resource = Resource.objects.filter(pk=pk).first()
+    if resource is None:
+        raise Http404("File not found.")
+    if not _can_access_resource(request.user, resource):
+        raise PermissionDenied("You do not have access to this file.")
+    return safe_download_response(resource.file, os.path.basename(resource.file.name) if resource.file else "")
 
 
 @api_view(["GET"])

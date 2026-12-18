@@ -1,0 +1,146 @@
+# Independent MIT — PRODUCTION stack (Caddy TLS + nginx/unprivileged + gunicorn + PostgreSQL).
+#
+# This file is separate from docker-compose.yml (local development). It uses
+# its own project name and its own named volumes, so the development stack and
+# its PostgreSQL volume (independent-mit_imit_pgdata) are never touched.
+#
+# Usage (always pass the production env file):
+#   docker compose --env-file .env.production -f compose.production.yaml ...
+#
+# First deployment:
+#   cp .env.production.example .env.production
+#   $EDITOR .env.production                      # set DOMAIN, secrets, hosts
+#   docker compose --env-file .env.production -f compose.production.yaml build
+#   docker compose --env-file .env.production -f compose.production.yaml up -d db
+#   docker compose --env-file .env.production -f compose.production.yaml run --rm backend python manage.py migrate --noinput
+#   docker compose --env-file .env.production -f compose.production.yaml up -d
+#
+# See docs/PRODUCTION_DEPLOYMENT.md for the full procedure, backups and rollback.
+
+name: independent-mit-prod
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: independent_mit
+      POSTGRES_USER: imit
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.production}
+    volumes:
+      - imit_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U imit -d independent_mit"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - dbnet
+    # No ports: PostgreSQL is reachable only by the backend on the private network.
+
+  backend:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/backend.production.Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings_production
+      DJANGO_DEBUG: "false"
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:?Set DJANGO_ALLOWED_HOSTS in .env.production}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:?Set CSRF_TRUSTED_ORIGINS in .env.production}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+      DATABASE_URL: postgres://imit:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.production}@db:5432/independent_mit
+      MEDIA_ROOT: /app/backend/media
+      # Lab code execution is disabled in production. The production settings
+      # also refuse IMIT_ENABLE_PUBLIC_LABS=true until a verified sandbox exists.
+      LAB_EXECUTION_ENABLED: "false"
+      LAB_USE_DOCKER: "false"
+      IMIT_ENABLE_PUBLIC_LABS: "false"
+    depends_on:
+      db:
+        condition: service_healthy
+    expose:
+      - "8001"
+    volumes:
+      - imit_media:/app/backend/media
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "/app/healthcheck.py"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - dbnet
+      - webnet
+
+  frontend:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/frontend.production.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    expose:
+      - "8080"
+    # No media volume here: uploaded files are served only by Django's
+    # authenticated download endpoints, never directly by nginx.
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+    networks:
+      - webnet
+    # No host ports: only Caddy can reach the static frontend.
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env.production}
+    depends_on:
+      frontend:
+        condition: service_healthy
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - ./infrastructure/docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - webnet
+
+volumes:
+  # Explicit names keep production data separate from the development stack.
+  imit_pgdata:
+    name: ${IMIT_PGDATA_VOLUME:-independent-mit-prod_imit_pgdata}
+  imit_media:
+    name: ${IMIT_MEDIA_VOLUME:-independent-mit-prod_imit_media}
+  caddy_data:
+    name: ${IMIT_CADDY_DATA_VOLUME:-independent-mit-prod_caddy_data}
+  caddy_config:
+    name: ${IMIT_CADDY_CONFIG_VOLUME:-independent-mit-prod_caddy_config}
+
+networks:
+  dbnet:
+    internal: true
+    driver: bridge
+  webnet:
+    driver: bridge

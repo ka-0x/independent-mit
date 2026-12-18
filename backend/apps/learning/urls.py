@@ -3,7 +3,7 @@ from rest_framework.routers import DefaultRouter
 
 from .views import (
     AnnouncementViewSet, CourseModuleViewSet, EnrolmentViewSet, LearningActivityViewSet,
-    LectureViewSet, ReadingViewSet, ResourceViewSet, course_workspace, my_courses,
+    LectureViewSet, ReadingViewSet, ResourceViewSet, course_workspace, download_resource, my_courses,
 )
 
 router = DefaultRouter()
@@ -18,4 +18,5 @@ router.register("announcements", AnnouncementViewSet, basename="announcement")
 urlpatterns = [
     path("courses/<int:course_id>/workspace/", course_workspace, name="course-workspace"),
     path("my-courses/", my_courses, name="my-courses"),
+    path("media/resources/<int:pk>/", download_resource, name="media-resource-download"),
 ] + router.urls
