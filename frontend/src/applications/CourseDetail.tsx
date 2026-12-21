@@ -68,6 +68,7 @@ export default function CourseDetail() {
           <div className="stack">
             <Card title="Description"><p>{c.description}</p></Card>
             <Card title="Prerequisites and corequisites">
+              {c.prerequisite_text && <p className="small" style={{ marginBottom: 8 }}>Source text: {c.prerequisite_text}</p>}
               {c.prerequisites.length === 0 ? <Empty title="No prerequisites listed" /> : (
                 <table className="data"><thead><tr><th>Course</th><th>Title</th><th>Type</th></tr></thead>
                   <tbody>{c.prerequisites.map((p: any) => (

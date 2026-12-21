@@ -9,9 +9,11 @@ from apps.curriculum.models import AcademicTerm
 from apps.identity.models import record_audit
 from apps.identity.permissions import IsAdministrator
 
-from .models import ClassMeeting, Course, CourseOffering, CourseVersion, CurriculumCourse, Prerequisite
+from .models import ClassMeeting, Course, CourseOffering, CourseSection, CourseVersion, CurriculumCourse, Prerequisite
+from .snapshot import course_snapshot
 from .serializers import (
     ClassMeetingSerializer,
+    CourseSectionSerializer,
     CourseListSerializer,
     CourseOfferingSerializer,
     CourseSerializer,
@@ -19,13 +21,6 @@ from .serializers import (
     CurriculumCourseSerializer,
     PrerequisiteSerializer,
 )
-
-SNAPSHOT_FIELDS = [
-    "code", "title", "description", "units", "learning_objectives", "syllabus", "lecture_information",
-    "required_readings", "assessment_structure", "lab_requirements", "difficulty", "source_reference",
-    "licence", "content_origin", "is_verified",
-]
-
 
 class CatalogReadAdminWriteMixin:
     def get_permissions(self):
@@ -36,7 +31,7 @@ class CatalogReadAdminWriteMixin:
 
 class CourseViewSet(CatalogReadAdminWriteMixin, viewsets.ModelViewSet):
     queryset = Course.objects.select_related("department").prefetch_related(
-        "prerequisite_links__prerequisite", "offerings__meetings", "offerings__term"
+        "prerequisite_links__prerequisite", "offerings__meetings", "offerings__sections", "offerings__term"
     ).all()
 
     def get_serializer_class(self):
@@ -63,8 +58,7 @@ class CourseViewSet(CatalogReadAdminWriteMixin, viewsets.ModelViewSet):
         return qs
 
     def _snapshot(self, course, note="", actor=None):
-        snapshot = {f: getattr(course, f) for f in SNAPSHOT_FIELDS}
-        CourseVersion.objects.create(course=course, snapshot=snapshot, change_note=note, changed_by=actor)
+        CourseVersion.objects.create(course=course, snapshot=course_snapshot(course), change_note=note, changed_by=actor)
 
     def perform_create(self, serializer):
         course = serializer.save()
@@ -72,7 +66,7 @@ class CourseViewSet(CatalogReadAdminWriteMixin, viewsets.ModelViewSet):
         record_audit(self.request.user, "course.create", "Course", course.pk, {"code": course.code})
 
     def perform_update(self, serializer):
-        before = {f: getattr(serializer.instance, f) for f in SNAPSHOT_FIELDS}
+        before = course_snapshot(serializer.instance)
         course = serializer.save()
         self._snapshot(course, "Previous version before update", self.request.user)
         record_audit(self.request.user, "course.update", "Course", course.pk, {"before": before})
@@ -90,7 +84,7 @@ class CourseViewSet(CatalogReadAdminWriteMixin, viewsets.ModelViewSet):
 
 
 class CourseOfferingViewSet(CatalogReadAdminWriteMixin, viewsets.ModelViewSet):
-    queryset = CourseOffering.objects.select_related("course", "term").prefetch_related("meetings").all()
+    queryset = CourseOffering.objects.select_related("course", "term").prefetch_related("meetings", "sections").all()
     serializer_class = CourseOfferingSerializer
 
     def get_queryset(self):
@@ -103,13 +97,28 @@ class CourseOfferingViewSet(CatalogReadAdminWriteMixin, viewsets.ModelViewSet):
 
 
 class ClassMeetingViewSet(CatalogReadAdminWriteMixin, viewsets.ModelViewSet):
-    queryset = ClassMeeting.objects.select_related("offering").all()
+    queryset = ClassMeeting.objects.select_related("offering", "section").all()
     serializer_class = ClassMeetingSerializer
 
     def get_queryset(self):
         qs = super().get_queryset()
         if self.request.query_params.get("offering"):
             qs = qs.filter(offering_id=self.request.query_params["offering"])
+        return qs
+
+
+class CourseSectionViewSet(CatalogReadAdminWriteMixin, viewsets.ModelViewSet):
+    queryset = CourseSection.objects.select_related("offering", "offering__course", "offering__term").all()
+    serializer_class = CourseSectionSerializer
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        if self.request.query_params.get("offering"):
+            qs = qs.filter(offering_id=self.request.query_params["offering"])
+        if self.request.query_params.get("course"):
+            qs = qs.filter(offering__course_id=self.request.query_params["course"])
+        if self.request.query_params.get("term"):
+            qs = qs.filter(offering__term_id=self.request.query_params["term"])
         return qs
 
 
@@ -185,7 +194,7 @@ def import_catalog_payload(payload, actor=None):
             }
             course, was_created = Course.objects.update_or_create(code=c["code"], defaults=defaults)
             if was_created:
-                CourseVersion.objects.create(course=course, snapshot=defaults, change_note="Imported", changed_by=actor)
+                CourseVersion.objects.create(course=course, snapshot=course_snapshot(course), change_note="Imported", changed_by=actor)
             created["courses"] += int(was_created)
 
         for p in payload.get("prerequisites", []):

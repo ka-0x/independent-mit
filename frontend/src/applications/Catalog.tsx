@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useApi } from "../hooks/useApi";
 import { useAuth } from "../hooks/useAuth";
@@ -10,6 +10,7 @@ export default function Catalog() {
   const [search, setSearch] = useState("");
   const [dept, setDept] = useState("");
   const [ordering, setOrdering] = useState("code");
+  const [page, setPage] = useState(1);
   const [compareCodes, setCompareCodes] = useState<string[]>([]);
   const [showCompare, setShowCompare] = useState(false);
   const [showImport, setShowImport] = useState(false);
@@ -23,9 +24,13 @@ export default function Catalog() {
     if (search) p.set("search", search);
     if (dept) p.set("department", dept);
     if (ordering) p.set("ordering", ordering);
+    p.set("page", String(page));
     return p.toString();
-  }, [search, dept, ordering]);
+  }, [search, dept, ordering, page]);
   const courses = useApi<any>(`/courses/?${query}`, [query]);
+  useEffect(() => {
+    setPage(1);
+  }, [search, dept, ordering]);
   const depts = useApi<any>("/departments/");
   const comparisons = useApi<any>(compareCodes.length ? `/courses/compare/?codes=${encodeURIComponent(compareCodes.join(","))}` : null, [compareCodes.join(",")]);
 
@@ -96,6 +101,21 @@ export default function Catalog() {
           </div>
         ))}
       </div>
+
+      {(() => {
+        const totalCount = courses.data?.count ?? list.length;
+        const pageSize = 50;
+        const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+        return (
+          <div className="row" style={{ justifyContent: "space-between", marginTop: 12 }}>
+            <span className="small">{totalCount} result{totalCount === 1 ? "" : "s"} · Page {page} of {totalPages}</span>
+            <div className="row" style={{ gap: 8 }}>
+              <button className="btn btn-sm" disabled={page <= 1 || courses.loading} onClick={() => setPage((p) => Math.max(1, p - 1))}>Previous</button>
+              <button className="btn btn-sm" disabled={page >= totalPages || courses.loading} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>Next</button>
+            </div>
+          </div>
+        );
+      })()}
 
       {showCompare && (
         <Modal title="Course comparison" onClose={() => setShowCompare(false)}>

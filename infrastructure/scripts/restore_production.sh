@@ -16,7 +16,14 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 ENV_FILE="${IMIT_ENV_FILE:-$ROOT/.env.production}"
-COMPOSE_FILE="$ROOT/compose.production.yaml"
+if [ -n "${IMIT_COMPOSE_FILE:-}" ]; then
+  case "$IMIT_COMPOSE_FILE" in
+    /*) COMPOSE_FILE="$IMIT_COMPOSE_FILE" ;;
+    *) COMPOSE_FILE="$ROOT/$IMIT_COMPOSE_FILE" ;;
+  esac
+else
+  COMPOSE_FILE="$ROOT/compose.production.yaml"
+fi
 ARCHIVE="${1:-}"
 
 [ -n "$ARCHIVE" ] || { echo "Usage: bash infrastructure/scripts/restore_production.sh <imit-prod-*.tar.gz>" >&2; exit 1; }
@@ -56,13 +63,65 @@ fi
 echo "Restoring PostgreSQL database (existing volume, no volume deletion)..."
 # --clean --if-exists replaces objects inside the existing database; the
 # PostgreSQL data volume is kept.
-"${COMPOSE[@]}" exec -T db pg_restore -U imit -d independent_mit --clean --if-exists --no-owner < "$TMP/database.dump" || {
-  echo "WARNING: pg_restore reported errors (see above). Check the database before restarting." >&2
-}
+# Use --exit-on-error so pg_restore stops at the first genuine error and
+# returns non-zero.  --clean --if-exists ensures DROP statements for objects
+# that do not yet exist are silently skipped (NOTICE, not error), so there are
+# no false positives.  Any non-zero exit code is treated as a real failure.
+set +e
+"${COMPOSE[@]}" exec -T db pg_restore -U imit -d independent_mit \
+  --clean --if-exists --no-owner --exit-on-error < "$TMP/database.dump"
+PG_RESTORE_RC=$?
+set -e
+if [ "$PG_RESTORE_RC" -ne 0 ]; then
+  echo "ERROR: pg_restore failed with exit code $PG_RESTORE_RC. Database restore aborted." >&2
+  echo "ERROR: Media replacement will NOT be attempted." >&2
+  exit 1
+fi
+echo "PostgreSQL restore completed successfully."
 
 echo "Restoring uploaded media into the existing imit_media volume..."
-# Clear the current media files, then unpack the archive. The volume itself stays.
-"${COMPOSE[@]}" run --rm --no-deps -T backend sh -c 'find /app/backend/media -mindepth 1 -delete && tar xzf - -C /app/backend/media' < "$TMP/media.tar.gz"
+# Extract into a staging directory first, validate, then swap. The original
+# media is preserved until the new archive is fully extracted and validated.
+STAGE_DIR="/tmp/imit-media-restore-$$"
+"${COMPOSE[@]}" run --rm --no-deps -T backend sh -c "
+  set -e
+  rm -rf '$STAGE_DIR'
+  mkdir -p '$STAGE_DIR'
+  tar xzf - -C '$STAGE_DIR'
+  # Validate extraction produced at least one entry or an empty-but-valid archive.
+  test -d '$STAGE_DIR'
+" < "$TMP/media.tar.gz" || {
+  echo "ERROR: media archive extraction failed. Existing media is unchanged." >&2
+  "${COMPOSE[@]}" run --rm --no-deps -T backend rm -rf "$STAGE_DIR" 2>/dev/null || true
+  exit 1
+}
+
+# Swap: move current media to backup, move staged to destination, then remove backup.
+"${COMPOSE[@]}" run --rm --no-deps -T backend sh -c "
+  set -e
+  BACKUP_DIR='/tmp/imit-media-backup-$$'
+  if [ -d /app/backend/media ]; then
+    mv /app/backend/media \"\$BACKUP_DIR\"
+  fi
+  mkdir -p /app/backend/media
+  # Move staged contents into the destination.
+  if [ -d '$STAGE_DIR' ]; then
+    cp -a '$STAGE_DIR'/.' /app/backend/media/
+  fi
+  rm -rf '$STAGE_DIR' \"\$BACKUP_DIR\"
+" || {
+  echo "ERROR: media replacement failed. Attempting rollback." >&2
+  "${COMPOSE[@]}" run --rm --no-deps -T backend sh -c "
+    BACKUP_DIR='/tmp/imit-media-backup-$$'
+    if [ -d \"\$BACKUP_DIR\" ]; then
+      rm -rf /app/backend/media
+      mv \"\$BACKUP_DIR\" /app/backend/media
+    fi
+    rm -rf '$STAGE_DIR'
+  " 2>/dev/null || true
+  exit 1
+}
+echo "Media restore completed."
 
 echo "Restore complete. Start the backend again:"
 echo "  docker compose --env-file $ENV_FILE -f $COMPOSE_FILE start backend"

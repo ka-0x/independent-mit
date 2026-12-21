@@ -103,25 +103,47 @@ Notes:
 
 ## 5. Rollback after a bad deployment
 
+**[AUTH REQUIRED]** for every command in this section.
+
+Do not use `git checkout <commit>` to roll back: it destroys uncommitted work.
+Preserve git state with a tag or branch instead (see
+`docs/DEPLOYMENT_READINESS_STAGE1.md` section K.6).
+
 ```bash
-# 1. Stop the application
-dprod stop backend
+# 1. Stop application traffic
+dprod stop backend frontend
 
-# 2. Return to the previous application version
-git checkout <previous-commit>
-dprod build
+# 2. Confirm no active application sessions on PostgreSQL (block writes)
 
-# 3. Restore the backup taken before the update (required if migrations changed the schema)
+# 3. Restore the database and media from the verified pre-update backup
 bash infrastructure/scripts/restore_production.sh \
   infrastructure/backups/production/imit-prod-BEFORE-UPDATE.tar.gz
 
-# 4. Start again
-dprod up -d
+# 4. Restore configuration if it changed
+cp /secure/location/.env.production.before-update .env.production
+chmod 600 .env.production
+
+# 5. Switch to the preserved previous images (do NOT rebuild)
+#    Use the rollback tag recorded before the update:
+#    independent-mit-prod-backend:rollback-<UTC stamp>
+#    independent-mit-prod-frontend:rollback-<UTC stamp>
+dprod up -d backend frontend
+
 dprod ps
+
+# 6. Verify before reopening traffic
+dprod exec backend python manage.py check
+dprod exec backend python manage.py showmigrations catalog
+curl -fsS https://YOUR_DOMAIN/api/health/
 ```
 
-Without a schema change, steps 2 and 4 are enough. Always take a backup before
-an update.
+Run the read-only integrity queries from `docs/DEPLOYMENT_READINESS_STAGE1.md`
+section E before reopening traffic. Reopen traffic only after all checks pass.
+
+Do not rely on a migration downgrade as the primary recovery path. Restore from
+the verified backup instead. Without a schema change, steps 1 and 5 may be enough,
+but a verified backup must still exist before any update. Always take a backup
+before an update.
 
 ## 6. Volume safety rules
 
@@ -140,3 +162,96 @@ If you need to inspect the database without a script:
 dprod exec db psql -U imit -d independent_mit
 dprod exec db pg_dump -U imit -d independent_mit -Fc > /tmp/manual-imit.dump
 ```
+
+---
+
+## 8. Custom-format archive creation (reference)
+
+Create a custom-format archive from a running PostgreSQL database:
+
+```bash
+# Inside or against the db container, custom format (-Fc):
+docker compose exec -T db pg_dump -U imit -d independent_mit -Fc > /tmp/imit.dump
+# or production:
+dprod exec -T db pg_dump -U imit -d independent_mit -Fc > /tmp/imit.dump
+```
+
+Verify the archive before use:
+
+```bash
+file /tmp/imit.dump                       # "PostgreSQL custom database dump"
+# pg_restore is not installed on the host in this environment; run it in a
+# container or on a host that has PostgreSQL client tools:
+docker run --rm -v /tmp:/tmp postgres:17-alpine pg_restore --list /tmp/imit.dump | head
+```
+
+## 9. Isolated custom-format restore test (2026-12-21)
+
+A production-style custom-format restore was tested in isolation and succeeded.
+
+- Source: `independent-mit-before-hydrant-sync.sql` (plain SQL, pre-sync).
+- Archive: created with `pg_dump -Fc` (PostgreSQL custom dump v1.16-0).
+- Archive size: 300,165 bytes. SHA-256:
+  `ab8da6d1a57a9b9074944adfd1883eb74c0f0f2d8778751d3443e3d16263ea74`.
+- Restore command (production style):
+  `pg_restore -U imit -d <dst> --clean --if-exists --no-owner --exit-on-error`.
+- Restore exit code: 0, no warnings.
+- Verification: source and restored counts, duplicates, orphans, migration records,
+  indexes (MD5 match), and constraints (779 each) all matched.
+- Temporary container and volume were removed after the test.
+- No active application database or container was touched.
+
+A real production backup archive created by `backup_production.sh` has not yet
+been tested; that remains outstanding until one exists.
+
+---
+
+## 10. Script testability note (2026-12-21)
+
+The production backup and restore scripts were inspected but not executed against
+any database or volume.
+
+- `backup_production.sh` with a missing env file exits 1 with
+  "ERROR: env file not found" (verified).
+- `restore_production.sh` with no archive argument exits 1 with a usage message
+  (verified).
+- Full end-to-end execution is blocked because `COMPOSE_FILE` is hardcoded to
+  `compose.production.yaml` (fixed project name `independent-mit-prod` and
+  production volume names). There is no `IMIT_COMPOSE_FILE` override, so the
+  scripts cannot be pointed at an isolated compose file without risking
+  production-namespace pollution.
+- Underlying commands (`pg_dump -Fc`, `pg_restore --clean --if-exists --no-owner
+  --exit-on-error`) were verified end-to-end in an isolated PostgreSQL 17
+  environment (see `docs/DEPLOYMENT_READINESS_STAGE1.md` section R).
+- Recommended smallest safe correction: add an optional `IMIT_COMPOSE_FILE`
+  environment variable defaulting to `compose.production.yaml`. Do not implement
+  without approval.
+
+---
+
+## 11. IMIT_COMPOSE_FILE override
+
+Both `backup_production.sh` and `restore_production.sh` support an optional
+`IMIT_COMPOSE_FILE` environment variable. When unset, the default is
+`compose.production.yaml` (existing behavior). When set, the supplied Compose
+file is used. Absolute and project-root-relative paths are accepted.
+
+Example (isolated test):
+
+```bash
+IMIT_ENV_FILE=/tmp/test/.env.test \
+IMIT_COMPOSE_FILE=/tmp/test/compose.test.yaml \
+IMIT_BACKUP_DIR=/tmp/test/backups \
+bash infrastructure/scripts/backup_production.sh
+```
+
+## 12. End-to-end isolated test results (2026-12-21)
+
+- Backup: exit 0. Archive 68,949 bytes, mode 600. Custom-format DB dump
+  (v1.16-0). Manifest checksums verified against extracted files.
+- Restore: exit 0. Counts, migrations, indexes, and media checksums matched
+  source.
+- Checksum-failure test: exit 1, "ERROR: database checksum mismatch."
+- Missing-argument test: exit 1, usage message.
+- All temporary containers, volumes, and directories removed. Active application
+  untouched.

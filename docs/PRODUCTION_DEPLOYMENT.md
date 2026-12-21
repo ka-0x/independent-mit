@@ -221,7 +221,30 @@ Logs go to stdout. Django does not log secrets or environment values.
 
 ## 7. Update and rollback
 
-Update:
+### 7.1 Before you update
+
+1. Record the current state (checkpoint 1): git HEAD commit, image IDs and
+   digests, migration state, baseline counts.
+2. Preserve the current images with rollback tags (do not rely on `latest`):
+   ```bash
+   docker tag independent-mit-prod-backend:latest independent-mit-prod-backend:rollback-$(date -u +%Y%m%d-%H%M%S)
+   docker tag independent-mit-prod-frontend:latest independent-mit-prod-frontend:rollback-$(date -u +%Y%m%d-%H%M%S)
+   ```
+3. Preserve the working environment file securely (mode 600, outside the tree):
+   ```bash
+   cp .env.production /secure/location/.env.production.before-update
+   chmod 600 /secure/location/.env.production.before-update
+   sha256sum /secure/location/.env.production.before-update
+   ```
+4. Preserve git state: record `git rev-parse HEAD`; tag it or create a rollback
+   branch. Do not use `git checkout` on `main` to roll back.
+5. Take and verify a backup:
+   ```bash
+   bash infrastructure/scripts/backup_production.sh
+   ```
+   Verify the archive and record its checksum and path (checkpoint 2).
+
+### 7.2 Update
 
 ```bash
 git pull --ff-only
@@ -233,13 +256,46 @@ dprod ps
 
 Take a backup before every update (see `docs/BACKUP_AND_RESTORE.md`).
 
-Rollback:
+### 7.3 Rollback (corrected)
 
-1. Check out the previous commit: `git checkout <previous-commit>`.
-2. Rebuild and start: `dprod build && dprod up -d`.
-3. If the new release changed the database schema, restore the backup taken
-   before the update with `restore_production.sh`. Migrations are not
-   automatically reversible.
+**[AUTH REQUIRED]** for every step below.
+
+1. Stop application traffic so no new writes arrive:
+   ```bash
+   dprod stop backend frontend
+   ```
+2. Confirm no active application sessions on PostgreSQL (block writes).
+3. Restore the database and media from the verified pre-update backup:
+   ```bash
+   bash infrastructure/scripts/restore_production.sh \
+     infrastructure/backups/production/imit-prod-BEFORE-UPDATE.tar.gz
+   ```
+   `restore_production.sh` verifies checksums, runs `pg_restore --clean
+   --if-exists`, and replaces media inside the existing volume. It never deletes
+   a volume.
+4. Restore configuration from the saved copy if it changed:
+   ```bash
+   cp /secure/location/.env.production.before-update .env.production
+   chmod 600 .env.production
+   ```
+5. Switch to the preserved previous images (do not rebuild):
+   ```bash
+   # set the image in compose or run by digest/tag, then:
+   dprod up -d backend frontend
+   ```
+6. Verify before reopening traffic:
+   ```bash
+   dprod exec backend python manage.py check
+   dprod exec backend python manage.py showmigrations catalog
+   curl -fsS https://YOUR_DOMAIN/api/health/
+   ```
+   Run the read-only integrity queries from `docs/DEPLOYMENT_READINESS_STAGE1.md`
+   section E against the database.
+7. Reopen traffic only after all checks pass.
+
+Do not rely on a migration downgrade as the primary recovery path. Migrations
+are not automatically reversible and may lose data. Restore from the verified
+backup instead.
 
 The release ZIP and `independent-mit-v1.0.sha256` in the parent folder are
 release artifacts. Do not modify them during deployment.
@@ -311,3 +367,11 @@ Full rules are in `docs/PRODUCTION_SECURITY.md`.
 See the end of `docs/PRODUCTION_SECURITY.md`. The stack is ready for a public
 VPS for a small trusted user group, but the risks listed there must be accepted
 or fixed before an open, large-scale public service.
+
+---
+
+## 13. Isolated backup and restore testing
+
+The backup and restore scripts support an optional `IMIT_COMPOSE_FILE` environment
+variable for isolated testing. When unset, the default is `compose.production.yaml`.
+See `docs/BACKUP_AND_RESTORE.md` sections 11 and 12 for details and test results.

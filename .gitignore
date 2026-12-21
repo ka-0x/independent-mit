@@ -51,6 +51,9 @@ infrastructure/backups/production/
 independent-mit-v*.zip
 *.sha256
 
+# Root-level SQL database dumps (local backups; do not commit)
+/*.sql
+
 # Editors and OS
 .vscode/
 .idea/

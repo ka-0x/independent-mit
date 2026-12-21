@@ -7,7 +7,18 @@ class Course(models.Model):
     title = models.CharField(max_length=200)
     department = models.ForeignKey("curriculum.Department", on_delete=models.PROTECT, related_name="courses")
     description = models.TextField()
-    units = models.DecimalField(max_digits=4, decimal_places=2)
+    units = models.DecimalField(max_digits=4, decimal_places=2, null=True, blank=True)
+    units_status = models.CharField(
+        max_length=12,
+        choices=[
+            ("known", "Known numeric units"),
+            ("variable", "Variable units"),
+            ("missing", "Missing units"),
+            ("invalid", "Invalid upstream units"),
+        ],
+        default="known",
+    )
+    prerequisites_verified = models.BooleanField(default=False)
     learning_objectives = models.JSONField(default=list, blank=True)
     syllabus = models.TextField(blank=True)
     lecture_information = models.TextField(blank=True)
@@ -16,7 +27,7 @@ class Course(models.Model):
     lab_requirements = models.TextField(blank=True)
     difficulty = models.CharField(max_length=60, blank=True)
     source_reference = models.CharField(max_length=255, default="UNVERIFIED — REQUIRES ACADEMIC REVIEW")
-    licence = models.CharField(max_length=120, default="Original Independent MIT content")
+    licence = models.CharField(max_length=255, default="Original Independent MIT content")
     content_origin = models.CharField(
         max_length=20,
         choices=[("independent", "Independent original content"), ("mit_public", "Public MIT material (permitted use)"), ("unverified", "Unverified placeholder")],
@@ -25,11 +36,19 @@ class Course(models.Model):
     is_verified = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
+    external_source = models.CharField(max_length=40, blank=True, default="")
+    external_id = models.CharField(max_length=80, blank=True, default="")
+    external_url = models.URLField(blank=True, default="")
+    prerequisite_text = models.TextField(blank=True, default="")
+    last_synced_at = models.DateTimeField(null=True, blank=True)
+    raw_metadata = models.JSONField(default=dict, blank=True)
 
     class Meta:
         ordering = ["code"]
-        indexes = [models.Index(fields=["department", "code"])]
+        indexes = [models.Index(fields=["department", "code"]), models.Index(fields=["external_source", "external_id"])]
+        constraints = [models.UniqueConstraint(fields=["external_source", "external_id"], condition=~models.Q(external_source=""), name="unique_external_course")]
+
+    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return f"{self.code} {self.title}"
@@ -65,8 +84,11 @@ class Prerequisite(models.Model):
 class CourseOffering(models.Model):
     course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="offerings")
     term = models.ForeignKey("curriculum.AcademicTerm", on_delete=models.CASCADE, related_name="offerings")
-    section = models.CharField(max_length=10, default="1")
-    instructor_name = models.CharField(max_length=150, blank=True)
+    section = models.CharField(max_length=10, blank=True, default="")
+    external_source = models.CharField(max_length=40, blank=True, default="")
+    external_id = models.CharField(max_length=80, blank=True, default="")
+    last_synced_at = models.DateTimeField(null=True, blank=True)
+    instructor_name = models.CharField(max_length=200, blank=True)
     modality = models.CharField(max_length=20, choices=[("in_person", "In person"), ("hybrid", "Hybrid"), ("online", "Online"), ("async", "Asynchronous self-study")], default="in_person")
     capacity = models.PositiveIntegerField(default=30)
     notes = models.TextField(blank=True)
@@ -85,8 +107,10 @@ class ClassMeeting(models.Model):
         RECITATION = "recitation", "Recitation"
         LAB = "lab", "Laboratory"
         EXAM = "exam", "Examination"
+        OTHER = "other", "Other"
 
     offering = models.ForeignKey(CourseOffering, on_delete=models.CASCADE, related_name="meetings")
+    section = models.ForeignKey("CourseSection", null=True, blank=True, on_delete=models.SET_NULL, related_name="meetings")
     kind = models.CharField(max_length=15, choices=Kind.choices)
     day_of_week = models.PositiveSmallIntegerField(help_text="0=Monday … 6=Sunday")
     start_time = models.TimeField()
@@ -94,6 +118,8 @@ class ClassMeeting(models.Model):
     location = models.CharField(max_length=150, blank=True)
     online_url = models.URLField(blank=True)
     notes = models.CharField(max_length=255, blank=True)
+    is_active = models.BooleanField(default=True)
+    last_synced_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["day_of_week", "start_time"]
@@ -110,3 +136,73 @@ class CurriculumCourse(models.Model):
 
     class Meta:
         unique_together = [("curriculum_version", "course")]
+
+
+class CatalogSyncRun(models.Model):
+    class Status(models.TextChoices):
+        RUNNING = "running", "Running"
+        SUCCESS = "success", "Success"
+        SUCCESS_WITH_SKIPS = "success_with_skips", "Success with skips"
+        PARTIAL = "partial", "Partial"
+        FAILED = "failed", "Failed"
+
+    source_url = models.URLField()
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.RUNNING)
+    term_code = models.CharField(max_length=20, blank=True)
+    started_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    counts = models.JSONField(default=dict, blank=True)
+    errors = models.JSONField(default=list, blank=True)
+    triggered_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+
+    class Meta:
+        ordering = ["-started_at"]
+
+
+class CourseSection(models.Model):
+    """A distinct section or meeting group belonging to a term-level course offering."""
+
+    class Kind(models.TextChoices):
+        LECTURE = "lecture", "Lecture"
+        RECITATION = "recitation", "Recitation"
+        LAB = "lab", "Laboratory"
+        DESIGN = "design", "Design"
+        OTHER = "other", "Other"
+
+    offering = models.ForeignKey(CourseOffering, on_delete=models.CASCADE, related_name="sections")
+    kind = models.CharField(max_length=15, choices=Kind.choices, default=Kind.OTHER)
+    label = models.CharField(max_length=80, blank=True, default="")
+    external_key = models.CharField(max_length=255, blank=True, default="")
+    location = models.CharField(max_length=150, blank=True, default="")
+    raw_schedule = models.CharField(max_length=255, blank=True, default="")
+    last_synced_at = models.DateTimeField(null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["kind", "label"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["offering", "kind", "external_key"],
+                condition=~models.Q(external_key=""),
+                name="unique_external_course_section",
+            )
+        ]
+        indexes = [models.Index(fields=["offering", "kind"])]
+
+    def __str__(self):
+        return f"{self.offering} {self.kind} {self.label}".strip()
+
+
+class CatalogSyncLock(models.Model):
+    """Database-backed guard that prevents overlapping catalogue synchronization."""
+
+    name = models.CharField(max_length=80, unique=True, default="catalog_sync")
+    locked_at = models.DateTimeField(null=True, blank=True)
+    locked_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    locked_token = models.CharField(max_length=64, blank=True, default="")
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name

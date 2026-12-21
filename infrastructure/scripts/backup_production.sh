@@ -16,7 +16,14 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 ENV_FILE="${IMIT_ENV_FILE:-$ROOT/.env.production}"
-COMPOSE_FILE="$ROOT/compose.production.yaml"
+if [ -n "${IMIT_COMPOSE_FILE:-}" ]; then
+  case "$IMIT_COMPOSE_FILE" in
+    /*) COMPOSE_FILE="$IMIT_COMPOSE_FILE" ;;
+    *) COMPOSE_FILE="$ROOT/$IMIT_COMPOSE_FILE" ;;
+  esac
+else
+  COMPOSE_FILE="$ROOT/compose.production.yaml"
+fi
 BACKUP_DIR="${IMIT_BACKUP_DIR:-$ROOT/infrastructure/backups/production}"
 
 [ -f "$ENV_FILE" ] || { echo "ERROR: env file not found: $ENV_FILE" >&2; exit 1; }
